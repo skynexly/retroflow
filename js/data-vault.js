@@ -227,6 +227,21 @@ const DataVault = (() => {
       assetPrefixes: ['life/'],
       localKeys: [],
       recordPrefixes: ['life:']
+    },
+    space: {
+      zh: '溯流空间',
+      en: 'PRIVATE SPACE',
+      desc: '执行员私属空间的家具锚点摆位与房间布局配置',
+      // 锚点摆位按房间逐键登记：玄关那间新增的键必须手动加进来，
+      // 否则全站备份/数据导出会漏掉入户厅的锚点（前缀匹配只管 prefix 扫描那条路）。
+      // 未来盥洗室加键时记得同步这里。
+      // 房间资料（名称 / 描述的用户改写）同样逐键登记。
+      // 装修预设（space/presets）同理：漏登记的话换设备后所有存好的方案消失。
+      docKeys: [K.spaceAnchors, K.spaceEntryAnchors, K.spaceBathroomAnchors, K.spaceRooms, K.spacePresets, K.spaceActivePreset, K.spaceAnchorHistory],
+      docPrefixes: ['space/'],
+      assetPrefixes: ['space/'],
+      localKeys: [],
+      records: false
     }
   };
 

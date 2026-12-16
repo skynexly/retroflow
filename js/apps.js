@@ -143,7 +143,9 @@
         LifeServiceUI.open();
       }
     } else if (appId === 'retroSpace') {
-      if (window.RetroToast) {
+      if (window.RetroSpaceUI && typeof RetroSpaceUI.open === 'function') {
+        RetroSpaceUI.open();
+      } else if (window.RetroToast) {
         RetroToast.show({
           tag: 'SYSTEM 模块连接',
           message: `${appName || appId} 正在构筑中`,

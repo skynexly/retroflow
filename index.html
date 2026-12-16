@@ -19,7 +19,7 @@
 
   <!-- 样式资产（带构建版本戳穿透 HTTP 磁盘缓存） -->
   <link rel="stylesheet" href="css/variables.css?v=192">
-  <link rel="stylesheet" href="css/style.css?v=996">
+  <link rel="stylesheet" href="css/style.css?v=1025">
   <link rel="stylesheet" href="css/fork-deck-camera.css?v=3">
   <link rel="stylesheet" href="css/api-call-log.css?v=4">
   <link rel="stylesheet" href="css/life-service.css?v=129">
@@ -2006,7 +2006,7 @@
                   <div class="api-node-list" id="apiNodeList"></div>
                 </div>
 
-                <!-- 维度 02：4 大功能模型插槽 (FUNCTIONAL SLOTS) -->
+                <!-- 维度 02：功能模型插槽 (FUNCTIONAL SLOTS) -->
                 <div class="api-list-pane" id="paneListFunctional">
                   <div class="module-label-row">
                     <span class="module-label-en">SLOTS</span>
@@ -2046,7 +2046,23 @@
                       </div>
                     </div>
 
-                    <!-- 插槽 3：辅助模型 -->
+                    <!-- 插槽 3：溯流空间模型 -->
+                    <div class="api-slot-card" data-slot="retroSpace">
+                      <div class="api-slot-head">
+                        <div class="api-slot-title-row">
+                          <span class="api-slot-tag">SPACE</span>
+                          <span class="api-slot-title">溯流空间模型</span>
+                        </div>
+                        <span class="api-slot-fallback-badge">留空退回主模型</span>
+                      </div>
+                      <span class="api-slot-desc">在溯流空间发送消息时使用的模型</span>
+                      <div class="api-slot-binding">
+                        <span class="api-binding-label">当前指派:</span>
+                        <span class="api-binding-val">继承主模型 (MAIN)</span>
+                      </div>
+                    </div>
+
+                    <!-- 插槽 4：辅助模型 -->
                     <div class="api-slot-card" data-slot="assistant">
                       <div class="api-slot-head">
                         <div class="api-slot-title-row">
@@ -2062,7 +2078,7 @@
                       </div>
                     </div>
 
-                    <!-- 插槽 4：识图模型 -->
+                    <!-- 插槽 5：识图模型 -->
                     <div class="api-slot-card" data-slot="vision">
                       <div class="api-slot-head">
                         <div class="api-slot-title-row">
@@ -2078,7 +2094,7 @@
                       </div>
                     </div>
 
-                    <!-- 插槽 5：向量模型（不继承主模型，未设置时记忆召回只用关键词） -->
+                    <!-- 插槽 6：向量模型（不继承主模型，未设置时记忆召回只用关键词） -->
                     <div class="api-slot-card" data-slot="embedding">
                       <div class="api-slot-head">
                         <div class="api-slot-title-row">
@@ -2164,7 +2180,7 @@
               </button>
 
               <!-- 02 功能特化 -->
-              <button class="index-bookmark" type="button" data-dimension="functional" title="功能 4 大功能插槽">
+              <button class="index-bookmark" type="button" data-dimension="functional" title="功能模型配置">
                 <span class="bookmark-indicator"></span>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <!-- 特化插槽/网格 -->
@@ -11072,13 +11088,535 @@
   </div>
 
   <!-- =========================================================================
+       16. 溯流空间 · 房间舞台 (Room Stage)
+       全屏方图作房间背景，一页只露出图片宽度的 60%，左右按钮整页平移。
+       上下纯黑帘吃掉灵动岛与底部手势区，靠多段渐隐把图片硬边溶进黑色。
+       几何由 CSS 变量 --rs-visible 单点控制，本页不折行、不滚动、无分割线。
+       ========================================================================= -->
+  <div id="retroSpacePage" class="app-fullscreen-page retro-space-page" aria-hidden="true">
+    <div class="retro-space-stage" id="retroSpaceStage">
+      <div class="retro-space-track" id="retroSpaceTrack">
+        <img class="retro-space-photo" id="retroSpacePhoto"
+             src="assets/retro-space/room.webp"
+             alt="" draggable="false" decoding="async" />
+        <!-- 家具锚点层：与图片同一套坐标，跟着轨道一起左右平移。
+             横向铺满图片宽，纵向由 JS 实测的 --rs-photo-top / --rs-photo-h 定。
+             普通模式下整层不吃触摸、锚点只显示；叉叉与拖动只在编辑态生效。
+             只有锚点自身是热区，图片像素永远不被遮住。 -->
+        <div class="retro-space-anchor-layer" id="retroSpaceAnchorLayer" aria-hidden="true"></div>
+      </div>
+      <!-- 编辑态顶部纯文字提示：只在编辑态渐显，普通模式 opacity:0。
+           用 aria-hidden 固定住，免得普通模式下读屏还念这句看不见的话。
+           样式里 pointer-events:none，它不吃触摸，正上方的落点照常能点。 -->
+      <div class="retro-space-anchor-hint" id="retroSpaceAnchorHint" aria-hidden="true">点击画面新增锚点</div>
+      <!-- 上下黑帘：纯装饰，不吃触摸 -->
+      <div class="retro-space-veil retro-space-veil-top" aria-hidden="true"></div>
+      <div class="retro-space-veil retro-space-veil-bottom" aria-hidden="true"></div>
+      <!-- 返回：压在顶部黑帘的实黑段里 -->
+      <button class="retro-space-back" id="retroSpaceBack" type="button" aria-label="返回桌面" title="返回桌面">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+      </button>
+      <!-- 左右平移：贴边垂直居中，只有一枚箭头 -->
+      <button class="retro-space-nav is-left" id="retroSpacePrev" type="button" aria-label="向左平移" title="向左平移">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14.5 5.2 7.7 12l6.8 6.8 1.4-1.4-5.4-5.4 5.4-5.4z"/>
+        </svg>
+      </button>
+      <button class="retro-space-nav is-right" id="retroSpaceNext" type="button" aria-label="向右平移" title="向右平移">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.5 5.2 16.3 12l-6.8 6.8-1.4-1.4 5.4-5.4-5.4-5.4z"/>
+        </svg>
+      </button>
+
+      <!-- 菜单：与返回按钮同排镜像，舱门控制条三杠（零 emoji，纯 SVG） -->
+      <button class="retro-space-menu-btn" id="retroSpaceMenuBtn" type="button"
+              aria-label="房间控制台" title="房间控制台"
+              aria-controls="retroSpaceConsole" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5.9h16v2.2H4z"/>
+          <path d="M4 10.8h16v2.2H4z"/>
+          <path d="M4 15.7h10v2.2H4z"/>
+        </svg>
+      </button>
+
+      <!-- 房间名：与返回钮同一条安全区线，居中压在顶部黑帘的实黑段里。
+           常显（编辑态让位给"点击画面新增锚点"那句提示，见 CSS）。
+           纯文字不带底色，白字 + 双层黑阴影，压在房间图任何明暗上都读得清。
+           整条 pointer-events:none，它只是路牌，不能挡住正上方的落点。 -->
+      <div class="retro-space-room-label" id="retroSpaceRoomLabel">
+        <span class="retro-space-room-label-zh" id="retroSpaceRoomLabelZh">卧室</span>
+        <span class="retro-space-room-label-en" id="retroSpaceRoomLabelEn" aria-hidden="true">BEDROOM</span>
+      </div>
+
+      <!-- 换房间：顶部上箭头、底部下箭头，按 links 通道与九宫格方位显示。
+           文案由 syncButtons 写进 aria-label。编辑态让位。纯 SVG。 -->
+      <button class="retro-space-room-arrow is-up is-hidden" id="retroSpaceRoomUp" type="button"
+              aria-label="" aria-hidden="true" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5.2 16.8 12 10l6.8 6.8 1.4-1.4L12 7.2l-8.2 8.2z"/>
+        </svg>
+      </button>
+      <button class="retro-space-room-arrow" id="retroSpaceRoomArrow" type="button"
+              aria-label="去入户厅" title="去入户厅">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5.2 7.2 12 14l6.8-6.8 1.4 1.4-8.2 8.2-8.2-8.2z"/>
+        </svg>
+      </button>
+
+      <!-- 房间控制台：磨砂抽屉侧栏，视觉语汇对齐副本推演 DECK 战术控制台 -->
+      <div class="retro-space-console" id="retroSpaceConsole" aria-hidden="true" hidden>
+        <aside class="retro-space-console-drawer" id="retroSpaceConsoleDrawer"
+               role="dialog" aria-modal="true" aria-label="房间控制台">
+          <div class="retro-space-console-body" id="retroSpaceConsoleBody">
+
+            <!-- 1. 顶栏：双语标题 + 收起（自带灵动岛安全区留白） -->
+            <div class="retro-space-console-head">
+              <div class="retro-space-console-title">
+                <span class="retro-space-console-st-en">ROOM CONSOLE</span>
+                <span class="retro-space-console-st-zh">房间控制台</span>
+              </div>
+              <button class="retro-space-console-close" id="retroSpaceConsoleClose" type="button"
+                      aria-label="收起控制台" title="收起控制台">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 2. 机能矩阵 2×3：本轮七项全部为占位，接线口留在 data-rs-module -->
+            <div class="retro-space-console-grid" id="retroSpaceConsoleGrid">
+
+              <!-- 装修模式 -->
+              <button class="retro-space-console-card" type="button"
+                      data-rs-module="decor" data-rs-zh="装修模式" data-rs-en="DECOR MODE">
+                <div class="retro-space-console-card-top">
+                  <span class="retro-space-console-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M18 4V3c0-.55-.45-1-1-1H5c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1h12c.55 0 1-.45 1-1V6h1v4H9v11c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-9h8V4h-3z"/>
+                    </svg>
+                  </span>
+                  <span class="retro-space-console-card-title">装修模式</span>
+                </div>
+                <div class="retro-space-console-card-sub">
+                  <span class="retro-space-console-bullet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+                  </span>
+                  <span class="retro-space-console-card-en">DECOR MODE</span>
+                </div>
+                <div class="retro-space-console-card-desc">布置家具与房间陈设</div>
+              </button>
+
+              <!-- 系统商城 -->
+              <button class="retro-space-console-card" type="button"
+                      data-rs-module="supply" data-rs-zh="系统商城" data-rs-en="SYSTEM STORE">
+                <div class="retro-space-console-card-top">
+                  <span class="retro-space-console-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2zm6 13H4V8h16v11zm-9-8h2v2h2v2h-2v2h-2v-2H9v-2h2v-2z"/>
+                    </svg>
+                  </span>
+                  <span class="retro-space-console-card-title">系统商城</span>
+                </div>
+                <div class="retro-space-console-card-sub">
+                  <span class="retro-space-console-bullet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+                  </span>
+                  <span class="retro-space-console-card-en">SYSTEM STORE</span>
+                </div>
+                <div class="retro-space-console-card-desc">兑换因果物资与道具</div>
+              </button>
+
+              <!-- 生活服务 -->
+              <button class="retro-space-console-card" type="button"
+                      data-rs-module="lifeService" data-rs-zh="生活服务" data-rs-en="LIFE SERVICE">
+                <div class="retro-space-console-card-top">
+                  <span class="retro-space-console-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 16H5v-6h8v6zm0-8H5V5h8v6zm6 8h-4v-6h4v6zm0-8h-4V5h4v6z"/>
+                    </svg>
+                  </span>
+                  <span class="retro-space-console-card-title">生活服务</span>
+                </div>
+                <div class="retro-space-console-card-sub">
+                  <span class="retro-space-console-bullet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+                  </span>
+                  <span class="retro-space-console-card-en">LIFE SERVICE</span>
+                </div>
+                <div class="retro-space-console-card-desc">日常事务一站式办理</div>
+              </button>
+
+              <!-- 图库 -->
+              <button class="retro-space-console-card" type="button"
+                      data-rs-module="gallery" data-rs-zh="图库" data-rs-en="GALLERY">
+                <div class="retro-space-console-card-top">
+                  <span class="retro-space-console-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                    </svg>
+                  </span>
+                  <span class="retro-space-console-card-title">图库</span>
+                </div>
+                <div class="retro-space-console-card-sub">
+                  <span class="retro-space-console-bullet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+                  </span>
+                  <span class="retro-space-console-card-en">GALLERY</span>
+                </div>
+                <div class="retro-space-console-card-desc">影像与截图归档</div>
+              </button>
+
+              <!-- 记忆库 -->
+              <button class="retro-space-console-card" type="button"
+                      data-rs-module="memory" data-rs-zh="记忆库" data-rs-en="MEMORY BANK">
+                <div class="retro-space-console-card-top">
+                  <span class="retro-space-console-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/>
+                    </svg>
+                  </span>
+                  <span class="retro-space-console-card-title">记忆库</span>
+                </div>
+                <div class="retro-space-console-card-sub">
+                  <span class="retro-space-console-bullet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+                  </span>
+                  <span class="retro-space-console-card-en">MEMORY BANK</span>
+                </div>
+                <div class="retro-space-console-card-desc">检索已归档的记忆</div>
+              </button>
+
+              <!-- 召唤助手 -->
+              <button class="retro-space-console-card" type="button"
+                      data-rs-module="assistant" data-rs-zh="召唤助手" data-rs-en="ASSISTANT LINK">
+                <div class="retro-space-console-card-top">
+                  <span class="retro-space-console-card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57-.35-.11-.74-.03-1.02.24l-2.2 2.2c-2.83-1.44-5.15-3.75-6.59-6.59l2.2-2.21c.28-.26.36-.65.25-1C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1zM19 12h2c0-4.97-4.03-9-9-9v2c3.87 0 7 3.13 7 7zm-4 0h2c0-2.76-2.24-5-5-5v2c1.66 0 3 1.34 3 3z"/>
+                    </svg>
+                  </span>
+                  <span class="retro-space-console-card-title">召唤助手</span>
+                </div>
+                <div class="retro-space-console-card-sub">
+                  <span class="retro-space-console-bullet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>
+                  </span>
+                  <span class="retro-space-console-card-en">ASSISTANT LINK</span>
+                </div>
+                <div class="retro-space-console-card-desc">唤起随行系统助手</div>
+              </button>
+
+            </div>
+
+            <!-- 3. 底部通栏主行动：准备下潜（七项奇数，让它独占一整行） -->
+            <div class="retro-space-console-footer">
+              <button class="retro-space-dive-btn" id="retroSpaceDiveBtn" type="button"
+                      data-rs-module="dive" data-rs-zh="准备下潜" data-rs-en="DIVE PREP">
+                <span class="retro-space-dive-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M13 3v7.5h3L12 15 8 10.5h3V3h2z"/>
+                    <path d="M4 18h16v2H4z"/>
+                  </svg>
+                </span>
+                <span class="retro-space-dive-text">
+                  <span class="retro-space-dive-zh">准备下潜</span>
+                  <span class="retro-space-dive-en">DIVE PREP</span>
+                </span>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- 装修视图：抽屉内第二层，顶栏返回 + 唯一入口「家具锚点」。
+               切到本视图时菜单视图向左淡出，本视图自右滑入 18px，
+               两者都留在同一张抽屉里，抽屉本身不重开。 -->
+          <div class="retro-space-decor-body" id="retroSpaceDecorBody" aria-hidden="true">
+
+            <div class="retro-space-decor-head">
+              <button class="retro-space-decor-back" id="retroSpaceDecorBack" type="button"
+                      aria-label="返回房间控制台" title="返回房间控制台">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+              </button>
+              <div class="retro-space-console-title">
+                <span class="retro-space-console-st-en">DECOR MODE</span>
+                <span class="retro-space-console-st-zh">装修模式</span>
+              </div>
+            </div>
+
+            <div class="retro-space-decor-list">
+
+              <!-- 空间布局：抽屉内第三层入口。点这里不关抽屉，只是再叠一层 -->
+              <button class="retro-space-decor-row" id="retroSpaceDecorLayoutRow" type="button"
+                      data-rs-decor="layout" data-rs-zh="空间布局" data-rs-en="SPATIAL LAYOUT">
+                <span class="retro-space-decor-row-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
+                       stroke-linecap="round" aria-hidden="true">
+                    <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="2.2"/>
+                    <path d="M9.07 3.2v17.6M14.93 3.2v17.6M3.2 9.07h17.6M3.2 14.93h17.6"/>
+                  </svg>
+                </span>
+                <span class="retro-space-decor-row-text">
+                  <span class="retro-space-decor-row-zh">空间布局</span>
+                  <span class="retro-space-decor-row-en">SPATIAL LAYOUT</span>
+                </span>
+                <span class="retro-space-decor-row-arrow">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- 家具锚点：点这里抽屉整片撤走，回到房间主页进编辑态 -->
+              <button class="retro-space-decor-row" id="retroSpaceDecorAnchorRow" type="button"
+                      data-rs-decor="anchor" data-rs-zh="家具锚点" data-rs-en="FURNITURE ANCHORS">
+                <span class="retro-space-decor-row-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
+                       stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5.4"/>
+                    <path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2"/>
+                    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+                  </svg>
+                </span>
+                <span class="retro-space-decor-row-text">
+                  <span class="retro-space-decor-row-zh">家具锚点</span>
+                  <span class="retro-space-decor-row-en">FURNITURE ANCHORS</span>
+                </span>
+                <span class="retro-space-decor-row-arrow">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- 装修预设：抽屉内第三层入口，与「空间布局」并列。
+                   点这里不关抽屉，只是再叠一层。 -->
+              <button class="retro-space-decor-row" id="retroSpaceDecorPresetRow" type="button"
+                      data-rs-decor="preset" data-rs-zh="装修预设" data-rs-en="DECOR PRESETS">
+                <span class="retro-space-decor-row-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
+                       stroke-linecap="round" aria-hidden="true">
+                    <rect x="3.2" y="5.2" width="13.4" height="13.4" rx="1.8"/>
+                    <path d="M19.4 8.2a1.8 1.8 0 0 1 1.4 1.4v8.6a1.8 1.8 0 0 1-1.8 1.8H9.4a1.8 1.8 0 0 0 1.4-1.4"/>
+                    <path d="M9.9 5.2v13.4M16.6 5.2v13.4"/>
+                  </svg>
+                </span>
+                <span class="retro-space-decor-row-text">
+                  <span class="retro-space-decor-row-zh">装修预设</span>
+                  <span class="retro-space-decor-row-en">DECOR PRESETS</span>
+                </span>
+                <span class="retro-space-decor-row-arrow">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- 空间布局：抽屉内第三层，叠在装修视图之上，抽屉本身不重开。
+               楼层抬头与九宫格全部由 retro-space.js 按 FLOOR_DEFS / ROOM_DEFS 铺出来，
+               这里只留空壳，加房间、加楼层都不用改这段。 -->
+          <div class="retro-space-layout-body" id="retroSpaceLayoutBody" aria-hidden="true">
+
+            <div class="retro-space-layout-head">
+              <button class="retro-space-layout-back" id="retroSpaceLayoutBack" type="button"
+                      aria-label="返回装修模式" title="返回装修模式">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+              </button>
+              <div class="retro-space-console-title">
+                <span class="retro-space-console-st-en">SPATIAL LAYOUT</span>
+                <span class="retro-space-console-st-zh">空间布局</span>
+              </div>
+            </div>
+
+            <div class="retro-space-layout-list" id="retroSpaceLayoutList"></div>
+
+          </div>
+
+          <!-- 装修预设：抽屉内第三层，与空间布局并列（两者互斥，不会同时开）。
+               卡片全部由 retro-space.js 按 Store.space.presets 铺出来，
+               这里只留空壳 + 顶栏的「新增」钮。
+               新增钮放顶栏而不是列表底部：方案多了以后列表要滚到底才看得见，
+               而「存一套新方案」是这一层最常用的动作，不该藏在滚动里。 -->
+          <div class="retro-space-preset-body" id="retroSpacePresetBody" aria-hidden="true">
+
+            <div class="retro-space-preset-head">
+              <button class="retro-space-preset-back" id="retroSpacePresetBack" type="button"
+                      aria-label="返回装修模式" title="返回装修模式">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+              </button>
+              <div class="retro-space-console-title">
+                <span class="retro-space-console-st-en">DECOR PRESETS</span>
+                <span class="retro-space-console-st-zh">装修预设</span>
+              </div>
+              <button class="retro-space-preset-add" id="retroSpacePresetAdd" type="button"
+                      aria-label="新增预设" title="新增预设">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="retro-space-preset-list" id="retroSpacePresetList"></div>
+
+          </div>
+        </aside>
+      </div>
+
+      <!-- 锚点编辑工具条：只在编辑态升起，压在底部黑帘之上。
+           位置在 stage 内，与房间页共进退，不另开一层全屏。 -->
+      <div class="retro-space-anchor-bar" id="retroSpaceAnchorBar" aria-hidden="true" hidden>
+
+        <div class="retro-space-anchor-status">
+          <span class="retro-space-anchor-status-en">ANCHOR EDIT</span>
+          <span class="retro-space-anchor-status-zh">家具锚点编辑</span>
+          <span class="retro-space-anchor-count" id="retroSpaceAnchorCount">0</span>
+        </div>
+
+        <div class="retro-space-anchor-actions">
+          <!-- 导入用静态隐藏 input：项目里所有选文件入口都是静态声明，不动态创建 -->
+          <input type="file" id="retroSpaceAnchorImportInput" accept="application/json,.json" hidden aria-hidden="true" />
+          <button class="retro-space-anchor-btn" type="button" data-rs-anchor-act="import"
+                  aria-label="导入参数" title="导入参数">
+            <span class="retro-space-anchor-btn-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 21h2v-8.2l3.1 3.1 1.4-1.4L12 8.9 6.5 14.5l1.4 1.4L11 12.8z"/>
+                <path d="M4 4h16v2H4z"/>
+              </svg>
+            </span>
+            <span class="retro-space-anchor-btn-zh">导入参数</span>
+          </button>
+          <button class="retro-space-anchor-btn" type="button" data-rs-anchor-act="export"
+                  aria-label="导出参数" title="导出参数">
+            <span class="retro-space-anchor-btn-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 3h2v8.2l3.1-3.1 1.4 1.4L12 15.1 6.5 9.5l1.4-1.4L11 11.2z"/>
+                <path d="M4 18h16v2H4z"/>
+              </svg>
+            </span>
+            <span class="retro-space-anchor-btn-zh">导出参数</span>
+          </button>
+          <button class="retro-space-anchor-btn" type="button" data-rs-anchor-act="reset"
+                  aria-label="恢复默认" title="恢复默认">
+            <span class="retro-space-anchor-btn-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+              </svg>
+            </span>
+            <span class="retro-space-anchor-btn-zh">恢复默认</span>
+          </button>
+          <button class="retro-space-anchor-btn" type="button" data-rs-anchor-act="save"
+                  aria-label="保存并退出" title="保存并退出">
+            <span class="retro-space-anchor-btn-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+              </svg>
+            </span>
+            <span class="retro-space-anchor-btn-zh">保存</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 家具交互浮层：普通模式点锚点后从底部升起，与控制台同一套磨砂语汇。
+           本轮只做视觉骨架 —— 标题取锚点名，状态正文与交互记录全是静态占位，
+           接数据时只换文本节点、只往后追加节点，这段结构不动。
+           三块文字各有分工，视觉上必须一眼分得开：
+             状态读数（小字低亮度，只供查看，随文字长高，不滚动、不随记录滚走）
+             交互记录（全层唯一的大字正文，这个空间所有家具的流水，独立滚动）
+             输入行（动作入口，浮层升起时始终可见） -->
+      <div class="retro-space-anchor-panel" id="retroSpaceAnchorPanel" aria-hidden="true" hidden>
+
+        <div class="retro-space-anchor-panel-head">
+          <div class="retro-space-console-title">
+            <span class="retro-space-console-st-en">FURNITURE STATE</span>
+            <!-- 家具名直接占据抬头的中文位：英文保持不变，谁和什么状态一行读完。
+                 名字由用户自己起、长度不可控，靠 CSS 单行截断兜住。 -->
+            <span class="retro-space-anchor-panel-title" id="retroSpaceAnchorPanelName">沙发</span>
+          </div>
+          <button class="retro-space-console-close" id="retroSpaceAnchorPanelClose" type="button"
+                  aria-label="收起" title="收起">
+            <!-- 与控制台关闭钮同一套 24 网格 path：笔画匀、端点齐，
+                 缩到 16px 不会出现斜面宽窄不一。 -->
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+          </button>
+        </div>
+        <!-- 状态读数固定在标题下方，不随交互记录滚走；字多长卡片就多高，本身不滚动。 -->
+        <div class="retro-space-anchor-panel-state" id="retroSpaceAnchorPanelState">靠垫按顺序排好，毯子叠成方块搭在扶手上。茶几上留着一只喝到一半的杯子，杯壁结了一圈浅褐色的痕。窗帘拉了一半，剩下那半让午后的光斜着切进屋里，把地毯分成明暗两块。</div>
+
+        <div class="retro-space-anchor-panel-body">
+          <!-- 交互记录：这个空间里所有家具、所有在场者共用的一条流水，按时间往下排。
+               正文容器内有四种行，接流式输出时只往后追加节点：
+               动作行 .retro-space-anchor-panel-act：只给用户，写用户原话、不带人称（「在床上睡觉」）。
+                 把用户动作写成「你睡着了」就等于替玩家做主，是错的。
+               旁白 <p>：唯一叙述者。用户用第二人称（「毯子边缘蹭过下巴」），
+                 助手与访客 NPC 用第三人称（「他接过笔记」），他们的动作也写在这里。
+               对白块 .retro-space-anchor-panel-line：助手与 NPC 共用，只放台词，
+                 名字从档案读取，不按人配色。
+               事件行 .retro-space-anchor-panel-event：系统写，只记进出场。
+               时间行 .retro-space-anchor-panel-time：按现实时间，不逐行打。
+                 首条、与上一条间隔超过 30 分钟时插入；同天只写时:分，跨天补 年.月.日（不补零，
+                 与 chat-day-sep.js 同格式）。时间行归属它下面那条记录。 -->
+          <div class="retro-space-anchor-panel-story">
+            <div class="retro-space-anchor-panel-story-head">
+              <span class="retro-space-anchor-panel-story-en">RECORD</span>
+              <span class="retro-space-anchor-panel-story-zh">交互记录</span>
+            </div>
+            <!-- 静态样例：每段共享历史的首轮和交互地点变化的轮次，在用户原话上方标记。 -->
+            <div class="retro-space-anchor-panel-story-scroll" id="retroSpaceAnchorPanelStory"></div>
+            <style>
+              .retro-space-anchor-panel-turn-status { margin: 8px 0; color: rgba(var(--bg-color-rgb), .78); text-align: center; font-size: .75rem; overflow-wrap: anywhere; }
+              .retro-space-anchor-panel-retry { margin-inline-start: .5em; padding: .25em .45em; border: 0; border-radius: .4em; background: rgba(var(--bg-color-rgb), .15); color: inherit; font: inherit; }
+              .retro-space-anchor-panel-send:disabled, .retro-space-anchor-panel-retry:disabled { opacity: .5; }
+              .retro-space-anchor-panel-story-scroll > .retro-space-anchor-panel-location {
+                margin: 14px 0 8px;
+                font-size: 0.6875rem;
+                line-height: 1.4;
+                text-align: center;
+                color: rgba(var(--bg-color-rgb), 0.82);
+                overflow-wrap: anywhere;
+              }
+              .retro-space-anchor-panel-story-scroll > .retro-space-anchor-panel-location:first-child,
+              .retro-space-anchor-panel-story-scroll > .retro-space-anchor-panel-time + .retro-space-anchor-panel-location,
+              .retro-space-anchor-panel-story-scroll > .retro-space-anchor-panel-location + .retro-space-anchor-panel-act {
+                margin-top: 0;
+              }
+            </style>
+          </div>
+
+        </div>
+        <div class="retro-space-anchor-panel-say">
+          <input class="retro-space-anchor-panel-input" id="retroSpaceAnchorPanelInput"
+                 type="text" placeholder="在这里做点什么..." autocomplete="off" enterkeyhint="send" />
+          <button class="retro-space-anchor-panel-send" id="retroSpaceAnchorPanelSend" type="button"
+                  aria-label="发送" title="发送">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4 5 11l1.4 1.4L11 7.8V20h2V7.8l4.6 4.6L19 11z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- =========================================================================
        01-C2 副本推演 · 二级对话设置页 (Fork Run Settings View - 纯净 Bento 卡片群)
        对齐助手对话设置页架构，纯卡片分层、零分割线。
        灵动岛安全区保护由 .chat-settings-header 提供。
        ========================================================================= -->
   <div id="forkRunSettingsPage" class="app-fullscreen-page system-chat-settings-page" aria-hidden="true" hidden>
     <div class="page-inner-container">
-      
       <!-- 顶栏 -->
       <header class="chat-settings-header">
         <button class="chat-settings-back-btn" id="forkRunSettingsBackBtn" type="button" aria-label="返回推演" title="返回推演">
@@ -11408,9 +11946,9 @@
   </div>
 
   <script src="js/storage.js?v=273"></script>
-  <script src="js/data-registry.js?v=403"></script>
+  <script src="js/data-registry.js?v=404"></script>
   <script src="js/preset-assistants.js?v=3"></script>
-  <script src="js/store.js?v=263"></script>
+  <script src="js/store.js?v=273"></script>
   <script src="js/external-services.js?v=1"></script>
   <script src="js/psych-store.js?v=191"></script>
   <script src="js/psych-archive-app.js?v=198"></script>
@@ -11429,7 +11967,7 @@
   <script src="js/form-editor-modal.js?v=186"></script>
   <script src="js/gallery-store.js?v=304"></script>
   <script src="js/file-store.js?v=301"></script>
-  <script src="js/data-vault.js?v=15"></script>
+  <script src="js/data-vault.js?v=23"></script>
   <script src="js/data-vault-ui.js?v=3"></script>
   <script src="js/keymatch.js?v=1"></script>
   <script src="js/worldbook-engine.js?v=5"></script>
@@ -11443,12 +11981,13 @@
   <script src="js/clock.js?v=186"></script>
   <script src="js/desktop-grid.js?v=6"></script>
   <script src="js/apps.js?v=249"></script>
+  <script src="js/retro-space.js?v=55"></script>
   <script src="js/dock.js?v=187"></script>
   <script src="js/theme.js?v=213"></script>
   <script src="js/theme-ui.js?v=226"></script>
   <script src="js/api-core.js?v=191"></script>
   <script src="js/tts-cache.js?v=186"></script>
-  <script src="js/api-ui.js?v=208"></script>
+  <script src="js/api-ui.js?v=209"></script>
   <script src="js/system-protocols.js?v=214"></script>
   <script src="js/manual-rag.js?v=1"></script>
   <script src="js/manual-app.js?v=201"></script>
@@ -11498,15 +12037,15 @@
   <script src="js/online-chat-settings.js?v=4"></script>
   <script src="js/system-chat-store.js?v=3"></script>
   <script src="js/assistant-chat-core.js?v=6"></script>
-<script src="js/system-chat-ui.js?v=376"></script>
-   <script src="js/fork-deck-asst.js?v=22"></script>
+<script src="js/system-chat-ui.js?v=379"></script>
+   <script src="js/fork-deck-asst.js?v=24"></script>
    <script src="js/fork-deck-camera.js?v=2"></script>
   <script src="js/system-chat-orb.js?v=26"></script>
   <script src="js/file-store-ui.js?v=303"></script>
   <script src="js/chat-history-search-ui.js?v=4"></script>
   <script src="js/assistant-memory-prompt.js?v=2"></script>
   <script src="js/assistant-memory-extractor.js?v=3"></script>
-  <script src="js/assistant-memory-recall.js?v=2"></script>
+  <script src="js/assistant-memory-recall.js?v=3"></script>
   <script src="js/assistant-profile-prompt.js?v=3"></script>
   <script src="js/assistant-profile-parser.js?v=1"></script>
   <script src="js/assistant-profile-store.js?v=3"></script>

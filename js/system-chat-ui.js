@@ -73,6 +73,9 @@
   // 最近一次真实发出的上下文快照（调试查看用）。写入点见 fitMessagesToContext，
   // 读取方是上下文查看器；仅内存驻留，不落库，刷新即清。
   let lastContextSnapshot = null;
+  // 摘要即使出现在待回复消息之间也可裁剪；标记只留在装配内部。
+  const spaceRecapMessages = new WeakSet();
+
   // 文件工具循环上限的兜底默认值（实际生效值读对话设置里的 toolLoopLimit）
   const FILE_TOOL_LOOP_LIMIT = 10;
   // 历史工具结果保留轮数的兜底默认值（实际生效值读 toolResultKeepTurns）
@@ -2767,9 +2770,13 @@
 
     // 截断：遇到锚点记录即停，只取它之前的历史（与旧的 DOM stopBeforeRow 语义一致）。
     const records = [];
+    let stopBeforeAt;
     for (const rec of allRecords) {
       if (!rec) continue;
-      if (stopBeforeRecordId && String(rec.id || '') === stopBeforeRecordId) break;
+      if (stopBeforeRecordId && String(rec.id || '') === stopBeforeRecordId) {
+        stopBeforeAt = rec.createdAt;
+        break;
+      }
       records.push(rec);
     }
 
@@ -2975,9 +2982,8 @@
     }
 
     // —— 时间线归并 ——
-    // 到这里 history 里都是带 _createdAt 的时间线条目（聊天消息 + 副本 recap 摘要）。
-    // 先把副本 recap 摘要并进来，再统一按时间升序排，最后才追加「尾部常驻块」
-    //（文件清单 / 副本原文）——尾部块不参与时间排序，恒定贴在末尾。
+    // 把副本、溯流空间等行动摘要并入聊天时间线，再统一按时间升序排。
+    // 「尾部常驻块」（文件清单 / 副本原文）不参与时间排序，恒定贴在末尾。
 
     // 副本行动摘要注入：抽取当前活跃副本每轮 recap，按真实时间交错进助手时间线。
     // 视作短期记忆，随日常对话自然被 fitMessagesToContext 从旧往新裁剪挤出。
@@ -3010,6 +3016,29 @@
         }
       } catch (err) {
         console.warn('[System Chat] 副本行动摘要注入失败：', err);
+      }
+    }
+
+    // 溯流空间：两端只读已完成轮次的摘要，不带原话或旁白，不检查助手是否在场。
+    // 执行员不会一直待在空间里，不另设限额；摘要和聊天历史共用总预算。
+    const spaceTurns = window.Store?.space?.anchorHistory;
+    if (Array.isArray(spaceTurns)) {
+      const envoyName = String(window.Store?.envoy?.identity?.name || '').trim() || '执行员';
+      for (const row of spaceTurns) {
+        if (!row?.reply || row.replyRemoved || !Number.isFinite(row.at)) continue;
+        // 回溯重写时不提前看到截断点之后的空间行动。
+        if (Number.isFinite(stopBeforeAt) && row.at >= stopBeforeAt) continue;
+        const recap = typeof row.recap === 'string' ? row.recap.trim() : '';
+        if (!recap) continue;
+        const recapTime = includeTime ? formatRealityDateTime(row.at) : '';
+        const header = recapTime ? `[溯流空间行动 · ${recapTime}]` : '[溯流空间行动]';
+        const message = {
+          role: 'system',
+          content: `${header}\n执行员「${row.actor?.name || envoyName}」在溯流空间的本轮记录：\n${recap}`,
+          _createdAt: row.at
+        };
+        spaceRecapMessages.add(message);
+        history.push(message);
       }
     }
 
@@ -4401,8 +4430,8 @@ ${parts.join('\n\n———\n\n')}`;
 
   /**
    * 根据当前生效模型的上下文容量裁剪历史。
-   * System Prompt 与最后一条助手消息之后的用户消息、系统事件属于强制保留区；
-   * 其余历史从最新向最旧装入预算，避免旧消息挤掉待推演草稿。
+   * System Prompt 与最后一条助手消息之后的待回复消息、常驻块等强制保留；
+   * 空间摘要不受该分界影响，和可裁剪历史一起从最新向最旧装入预算。
    */
   async function fitMessagesToContext(config, systemPrompt, history, extras) {
     const configuredContext = parseInt(config && config.context, 10);
@@ -4422,8 +4451,9 @@ ${parts.join('\n\n———\n\n')}`;
       if (message && message.role === 'assistant') lastAssistantIndex = index;
     });
 
-    const pending = source.slice(lastAssistantIndex + 1).filter(message => message && message.role !== 'assistant');
-    const older = source.slice(0, lastAssistantIndex + 1);
+    const trailing = source.slice(lastAssistantIndex + 1);
+    const pending = trailing.filter(message => message && !spaceRecapMessages.has(message));
+    const older = source.slice(0, lastAssistantIndex + 1).concat(trailing.filter(message => spaceRecapMessages.has(message)));
     const systemMessage = { role: 'system', content: systemPrompt };
     const timeBaselineMessage = isTimePerceptionEnabled()
       ? { role: 'system', content: buildRealityTimeBaseline(Date.now()) }
@@ -4440,23 +4470,32 @@ ${parts.join('\n\n———\n\n')}`;
     used += inlineCost;
     const excerpt = await ExternalServices.linkExcerpt(pending.map(m => m.linkSourceText));
     const available = Math.max(0, inputBudget - used - 8);
-    if (excerpt && available >= 80) {
-      const reference = { role: 'user', content: excerpt.slice(0, available) };
-      pending.unshift(reference);
-      used += estimateMessageTokens(reference);
-    }
+    const reference = excerpt && available >= 80
+      ? { role: 'user', content: excerpt.slice(0, available) }
+      : null;
+    if (reference) used += estimateMessageTokens(reference);
 
-    const keptOlder = [];
+    const keptOlder = new Set();
     for (let i = older.length - 1; i >= 0; i -= 1) {
       const cost = estimateMessageTokens(older[i]);
       if (used + cost > inputBudget) continue;
-      keptOlder.unshift(older[i]);
+      keptOlder.add(older[i]);
       used += cost;
+    }
+
+    // 预算分开算，输出仍沿用原时间线：保留的摘要可以夹在待回复消息之间。
+    const pendingSet = new Set(pending);
+    const keptHistory = source.filter(message => keptOlder.has(message) || pendingSet.has(message));
+    if (reference) {
+      const firstPending = keptHistory.findIndex(message => pendingSet.has(message));
+      keptHistory.splice(firstPending < 0 ? keptHistory.length : firstPending, 0, reference);
+      pending.unshift(reference);
+      pendingSet.add(reference);
     }
 
     // 深度注入必须在裁剪之后落位，否则可能被裁掉。
     // 插入点按「从末尾往前数」计算，所以也要在 pending 拼进来之后才做。
-    let finalMessages = [systemMessage, ...(timeBaselineMessage ? [timeBaselineMessage] : []), ...keptOlder, ...pending];
+    let finalMessages = [systemMessage, ...(timeBaselineMessage ? [timeBaselineMessage] : []), ...keptHistory];
     const depthSceneCtx = getForkSceneCtx();
     const depthItems = (window.SystemChatPrompt && typeof SystemChatPrompt.buildDepthInjection === 'function')
       ? SystemChatPrompt.buildDepthInjection(history, depthSceneCtx, { memoryDynamic })
@@ -4485,7 +4524,7 @@ ${parts.join('\n\n———\n\n')}`;
           streamingWillUse: !settingsForSnap || settingsForSnap.streaming !== false,
           messageCount: snapMsgs.length,
           // 历史装入：分母含连发的 pending（它们永不被裁），与分子口径一致
-          keptRecords: keptOlder.length + pending.length,
+          keptRecords: keptHistory.length,
           totalRecords: older.length + pending.length,
           depthCount: depthItems.length,
           totalChars: snapMsgs.reduce((sum, m) => sum + m.content.length, 0),
@@ -4497,7 +4536,6 @@ ${parts.join('\n\n———\n\n')}`;
     }
 
     const prepared = await ChatInlineImages.prepare(finalMessages, pending, blobToDataUrl);
-    const pendingSet = new Set(pending);
     const isPendingUser = m => m && m.role === 'user' && pendingSet.has(m);
     const messages = [];
     // 用原消息判定轮次，用同下标的已装配内容拼接；系统注入仍保留原位。
@@ -4530,7 +4568,7 @@ ${parts.join('\n\n———\n\n')}`;
         outputReserve,
         inputBudget,
         estimatedInputTokens: used,
-        trimmedCount: older.length - keptOlder.length,
+        trimmedCount: older.length - (keptHistory.length - pending.length),
         depthInjectedCount: depthItems.length,
         overflow: used > inputBudget
       }

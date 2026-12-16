@@ -6,7 +6,8 @@
  *
  *   stable   放进系统提示词：记忆总说明、各分类说明、永久记忆、常驻记忆。
  *            只在记忆库变化时才变，不破坏模型的提示词前缀缓存。
- *   dynamic  深度注入到最新消息之前：本轮关键词命中的记忆和随机补位的记忆。
+ *   dynamic  深度注入到最新消息之前：本轮关键词命中、向量或随机补位的记忆。
+ *   提供 renderBlock 时（溯流空间），两部分合成一块，随 dynamic 返回，不进系统提示词。
  *
  * 规则（与执行员确认过）：
  *   - 扫描最近两轮聊天（连续多条 user 合成一问），包括正要回复的这一问。
@@ -386,7 +387,7 @@ const AssistantMemoryRecall = (() => {
    * 选条、排版、控制总量。records 为空时两段都为空串。
    * @param {Array<object>} records 全部助手记忆
    * @param {Array} history 本次请求的聊天消息数组
-   * @param {{names?: object, random?: Function, tokenCap?: number, turns?: number}} [opts]
+   * @param {{names?: object, random?: Function, tokenCap?: number, turns?: number, renderBlock?: Function}} [opts]
    */
   function build(records, history, opts) {
     const o = opts || {};
@@ -395,17 +396,27 @@ const AssistantMemoryRecall = (() => {
     const cap = Number.isFinite(o.tokenCap) && o.tokenCap > 0 ? o.tokenCap : TOKEN_CAP;
     const scanText = recentTurnsText(history, o.turns);
     const picks = select(all, scanText, o);
+    const singleBlock = typeof o.renderBlock === 'function';
+    const format = () => {
+      if (!singleBlock) return render(picks, o.names);
+      const stable = fillNames(renderSections(picks.filter((p) => p.kind === 'pinned' || p.kind === 'resident'), STABLE_ORDER), o.names);
+      const dynamic = fillNames(renderSections(picks.filter((p) => p.kind !== 'pinned' && p.kind !== 'resident'), DYNAMIC_ORDER), o.names);
+      return { stable: '', dynamic: stable || dynamic ? o.renderBlock(stable, dynamic) : '' };
+    };
+    const count = ({ stable, dynamic }) => (stable ? estimateTokens(stable) : 0) + (dynamic ? estimateTokens(dynamic) : 0);
 
-    let out = render(picks, o.names);
-    let tokens = estimateTokens(out.stable) + (out.dynamic ? estimateTokens(out.dynamic) : 0);
+    let out = format();
+    let tokens = count(out);
     let trimmed = 0;
     while (tokens > cap) {
-      const idx = pickVictim(picks);
+      let idx = pickVictim(picks);
+      // 独立消息必须装得进调用方预算：动态段裁完后，先裁常驻，再裁永久；不截断单条正文。
+      if (idx === -1 && singleBlock) idx = picks.length - 1;
       if (idx === -1) break;
       picks.splice(idx, 1);
       trimmed += 1;
-      out = render(picks, o.names);
-      tokens = estimateTokens(out.stable) + (out.dynamic ? estimateTokens(out.dynamic) : 0);
+      out = format();
+      tokens = count(out);
     }
     return {
       stable: out.stable,
@@ -430,8 +441,9 @@ const AssistantMemoryRecall = (() => {
    * 配置了向量模型时，用最近两轮聊天查一次向量，补关键词没填满的命中位置；
    * 查询超时（约 3 秒）、失败或未配置时只用关键词。
    * @param {Array} history 本次请求的聊天消息数组
+   * @param {{names?: object, tokenCap?: number, renderBlock?: Function}} [opts] 非聊天场景可自定义单块排版和预算
    */
-  async function prepare(history) {
+  async function prepare(history, opts) {
     const win = getWin();
     const store = win.AssistantMemoryStore;
     if (!store || typeof store.load !== 'function' || typeof store.all !== 'function') return EMPTY;
@@ -443,15 +455,16 @@ const AssistantMemoryRecall = (() => {
     }
     let vectorHits = [];
     const mv = win.MemoryVectors;
-    if (mv && typeof mv.isConfigured === 'function' && mv.isConfigured() && typeof mv.query === 'function') {
+    const scanText = recentTurnsText(history);
+    if (scanText && mv && typeof mv.isConfigured === 'function' && mv.isConfigured() && typeof mv.query === 'function') {
       try {
-        vectorHits = await mv.query('assistant', recentTurnsText(history));
+        vectorHits = await mv.query('assistant', scanText);
       } catch (err) {
         console.warn('[AssistantMemoryRecall] 向量查询失败，本轮只用关键词：', err);
         vectorHits = [];
       }
     }
-    return build(store.all(), history, { names: resolveNames(), vectorHits });
+    return build(store.all(), history, { ...opts, names: opts?.names || resolveNames(), vectorHits });
   }
 
   return {

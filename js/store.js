@@ -83,10 +83,127 @@ const Store = (() => {
     // fork 域
     // 轻量索引常驻内存（油画墙只需要 id/标题/编号/等级/通关态/色调）；
     // 大卷宗按 forkDossier(id) 单条懒加载，不进 Store 内存。
-    forkIndex: 'fork/index'
+    forkIndex: 'fork/index',
+    // space 域（溯流空间：执行员私属的那几间屋子）
+    // 每个房间一条独立键：条目只有坐标与尺寸，量级很小，
+    // 整体读写比逐条懒加载省事；将来真撑到上千条再拆条。
+    // 分房间存是为了换房间只读自己那一份，A 屋的家具不会跑到 B 屋的墙上。
+    // 卧室（主卧，最早那间，键名保留 anchors 兼容老数据，零迁移）
+    spaceAnchors: 'space/anchors',
+    // 入户厅（玄关过道）。
+    spaceEntryAnchors: 'space/entry.anchors',
+    // 盥洗室（从入户厅右侧门洞进去的那间）。
+    spaceBathroomAnchors: 'space/bathroom.anchors',
+    // 房间资料的用户改写：{ <roomId>: { zh, en, desc } }，只存改过的字段。
+    // 出厂名称与描述写在 js/retro-space.js 的 ROOM_DEFS，这里不存默认值，
+    // 所以以后改出厂文案，没改过的用户会自动跟上。
+    spaceRooms: 'space/rooms',
+    // 装修预设：一份数组，每条是一个完整陈设快照。
+    // 装的是「一整套装修」而不是「某一项配置」，所以不按房间拆键 ——
+    // 切方案是一次原子切换，拆开存反而要处理「一半新一半旧」的中间态。
+    // 房间原图不进这里，走 IndexedDB 的 space/preset.<id>.photo.<roomId>。
+    spacePresets: 'space/presets',
+    spaceActivePreset: 'space/activePreset',
+    spaceAnchorHistory: 'space/anchorHistory'
   };
 
   /* ---------------- 默认值 ---------------- */
+
+  /**
+   * 溯流空间的默认家具锚点摆位 —— 三间屋子的出厂配置。
+   *
+   * 字段名刻意对齐 data.space（anchors / entryAnchors / bathroomAnchors），
+   * 不是导出包里的 bedroom / entry / bathroom：
+   * 这样一来 ROOM_DEFS 里的 storeField 直接就能取到，retro-space 那边
+   * 读盘、写盘、恢复默认三条路共用一套字段名，不用再维护一张房间→字段的翻译表。
+   *
+   * 坐标是相对图宽/图高的 0-1 百分比（与单条锚点同一套归一化口径），
+   * 所以换机型、转屏之后仍然贴在同一件家具上。
+   *
+   * 为什么由它当「数据层默认」而不是只写进 retro-space：
+   * load() 里的 pick(raw, key, fallback) 只在 raw 为 undefined / null 时取
+   * fallback。于是「从没写过这个键」自动落回默认，而「用户删空并保存过」
+   * 存的是 []，是有效值、不会被默认顶掉 —— 两种空状态天然分得开，
+   * 不需要额外加一个 hasSeenDefault 之类的标记键。
+   */
+  const SPACE_ANCHOR_DEFAULTS = {
+    // 卧室（主卧）：床、挂画、床头柜、凸肚窗、书架、书桌
+    anchors: [
+      { id: 'amxbp7zj0ybwz', name: '床', desc: '红黑白配色的1.5米深色木质床，摆放着两个白色枕头、两个红色枕头、一个花色枕头，白色床单、白色被子、深灰毛毯和红色丝绒被。质地亲肤丝滑，床垫柔软舒适。', x: 0.2172, y: 0.6328 },
+      { id: 'amxbp8e48z03o', name: '挂画', desc: '边框华丽的风景油画。', x: 0.1297, y: 0.2313 },
+      { id: 'amxbp8ljpp121', name: '床头柜', desc: '深色木质床头柜，双层抽屉。摆放着透明花瓶（插着黄色洋牡丹）、硬壳笔记本、古典风格台灯、铜闹钟。', x: 0.4094, y: 0.5453 },
+      { id: 'amxbp8tu4v9qb', name: '凸肚窗', desc: '带飘窗的凸肚窗，挂着红色丝绒窗帘，飘窗上放着软垫，以及一红一白的两个抱枕。特殊性质：窗外的景色可以随意修改。', x: 0.6891, y: 0.3813 },
+      { id: 'amxbp98v2exhf', name: '书架', desc: '胡桃木书架，足有四层，摆放着各式各样的文学书籍、白色石膏雕像、盆栽和相框。特殊性质：任何想看的书都会出现在书架上。', x: 0.9523, y: 0.3315 },
+      { id: 'amxbp9et6f4md', name: '书桌', desc: '胡桃木书桌，带一把有白色软垫的木椅，多个抽屉。摆放着花瓶、浑天仪、书本等等。', x: 0.8656, y: 0.6 }
+    ],
+    // 入户厅（玄关过道）：衣柜、入户柜、落地镜
+    entryAnchors: [
+      { id: 'amxbyxdkvq0fv', name: '衣柜', desc: '刷着红漆的木质衣柜，容量非常大，里面装着各式各样的服装和饰品，尺寸都十分合身。特殊性质：任何想要的服饰类都会出现在衣柜中。', x: 0.1, y: 0.4188 },
+      { id: 'amxbyxipi00qw', name: '入户柜', desc: '刷着红漆的木质矮柜，双开门，摆放着透明花瓶（里面插着黄玫瑰）和香薰。', x: 0.2719, y: 0.625 },
+      { id: 'amxbyxrioz622', name: '落地镜', desc: '高大华丽的落地镜，干净清澈。', x: 0.7845, y: 0.3447 }
+    ],
+    // 盥洗室（右侧门洞进去的那间）：镜子、洗手池、马桶、浴缸、窗户
+    bathroomAnchors: [
+      { id: 'amxclvv9y6zos', name: '镜子', desc: '暗金雕花边框、干净清澈的椭圆壁镜。', x: 0.1875, y: 0.3031 },
+      { id: 'amxclw1wg6s0i', name: '洗手池', desc: '白色大理石台面、刷着红漆的木质柜子，宽大的洗手池。台面上摆放着透明花瓶（插着红玫瑰）和洗手液。水温可以随意调节。', x: 0.2438, y: 0.6063 },
+      { id: 'amxclw5r0ois7', name: '马桶', desc: '白色的智能马桶，非常干净。', x: 0.5646, y: 0.5562 },
+      { id: 'amxclwcntoiun', name: '浴缸', desc: '外层红色，内层白色的大浴缸，花洒可以调节高度和水流。水温可以随意调节。', x: 0.8578, y: 0.5813 },
+      { id: 'amxclwgcpy5x1', name: '窗户', desc: '面对浴缸的小窗户，带有百叶窗帘。特殊性质：窗外的景色可以随意调节。', x: 0.8234, y: 0.2938 }
+    ]
+  };
+
+  /**
+   * 取一份默认锚点的深拷贝。
+   *
+   * 必须是深拷贝，不能直接返回常量：pick() 返回的是引用本身，
+   * data.space.anchors 拿到的若就是 SPACE_ANCHOR_DEFAULTS.anchors 那个数组，
+   * 之后运行时往里 push / 改坐标会连常量一起改掉 ——
+   * 「恢复默认」第二次点就恢复不回出厂摆位了。
+   * 每条锚点也逐字段复制，避免同样的引用外泄 ——
+   * 字符串 desc 也一并带上，否则「恢复默认」出来的锚点描述会是 undefined、
+   * 被 normalizeAnchor 补成空串，等于恢复默认反而把出厂描述吞掉。
+   */
+  function spaceAnchorDefaults() {
+    const out = {};
+    Object.keys(SPACE_ANCHOR_DEFAULTS).forEach((field) => {
+      out[field] = SPACE_ANCHOR_DEFAULTS[field].map((a) => ({
+        id: a.id,
+        name: a.name,
+        desc: a.desc,
+        x: a.x,
+        y: a.y
+      }));
+    });
+    return out;
+  }
+
+  /**
+   * data.space 的初始种子：建内存副本时就取一份深拷贝。
+   * 只建一次，三个字段各自是独立数组；
+   * 若这里直接写 spaceAnchorDefaults().anchors ×3，会白白造出三份对象，
+   * 而且那种写法很难让人一次看明白「三个字段来自同一次拷贝」。
+   */
+  const SPACE_SEED = spaceAnchorDefaults();
+
+  /**
+   * 默认装修预设「红丝绒」：出厂装修的入口，可改名改描述，不可删除、不可覆盖。
+   * id 固定，和 retro-space 的 newPresetId()（'sp' + 时间戳）不会相撞；
+   * isDefault 让它不占 12 套配额。
+   * 条目里刻意不存陈设快照：切换时由 retro-space 现取出厂数据
+   * （spaceAnchorDefaults() + 空房间资料 + 无覆盖图），出厂装修改了它自动跟上。
+   */
+  const DEFAULT_SPACE_PRESET_ID = 'sp-default';
+  function defaultSpacePreset() {
+    const now = new Date().toISOString();
+    return {
+      id: DEFAULT_SPACE_PRESET_ID,
+      isDefault: true,
+      name: '红丝绒',
+      desc: '整体色调为暗红、深灰、米白，部分灰绿与金色搭配。华丽优雅的复古风格，家具以木质居多，装饰与花纹部分样式繁复，即使空间不大也显得十分奢靡舒适。',
+      createdAt: now,
+      updatedAt: now
+    };
+  }
 
   const DEFAULT_IDENTITY = {
     // 未领取态：开场向导第七步走一次正式领取仪式后才签发并锁定。
@@ -281,6 +398,23 @@ const Store = (() => {
     fork: {
       // 油画墙轻量索引：[{ id, title, code, levelKey, tone, cleared, salonId, updatedAt }]
       index: []
+    },
+    space: {
+      // 房间锚点摆位：[{ id, name, x, y }]，一条数组一个房间。
+      // 分房间存：换房间只读自己那一份，A 屋的家具不会跑到 B 屋的墙上。
+      // 换房间的键映射在 js/retro-space.js 的 ROOM_DEFS 里，新增房间两边一起加。
+      // 初始值取出厂默认：新档一进空间就能看见家具标注，不是一张空墙。
+      // 三间屋子共用同一份种子对象，各字段仍是各自独立的数组，互不影响。
+      anchors: SPACE_SEED.anchors,
+      entryAnchors: SPACE_SEED.entryAnchors,
+      bathroomAnchors: SPACE_SEED.bathroomAnchors,
+      // 房间资料改写：{ <roomId>: { zh, en, desc } }，空对象 = 全部用出厂值
+      rooms: {},
+      // 装修预设：[{ id, name, desc, anchors, entryAnchors, bathroomAnchors, rooms, ... }]。
+      // 空数组 = 还没存过任何方案；当前状态本身不算预设，永远独立实时。
+      presets: [],
+      activePreset: DEFAULT_SPACE_PRESET_ID,
+      anchorHistory: []
     }
   };
 
@@ -459,6 +593,29 @@ const Store = (() => {
       // fork（只装轻量索引，卷宗本体走 loadDossier 按需读）
       data.fork.index = asArray(pick(raw, K.forkIndex, []));
 
+      // space（溯流空间：按房间分键，各读各的整条数组）
+      // fallback 取出厂默认而不是 []：没写过这个键的档（新档、老档补房间）
+      // 一进空间就看得见家具标注。存过 [] 的（用户把锚点删空并保存）走不到
+      // 这里 —— pick 只在 undefined / null 时回落，[] 是有效值，删除被尊重。
+      //
+      // 先拷一份再逐键取：pick 的 fallback 是立即求值参数，
+      // 若三点各写一次 spaceAnchorDefaults()，每次 load 都要白造三整套拷贝。
+      const anchorSeed = spaceAnchorDefaults();
+      data.space.anchors = asArray(pick(raw, K.spaceAnchors, anchorSeed.anchors));
+      data.space.entryAnchors = asArray(pick(raw, K.spaceEntryAnchors, anchorSeed.entryAnchors));
+      data.space.bathroomAnchors = asArray(pick(raw, K.spaceBathroomAnchors, anchorSeed.bathroomAnchors));
+      data.space.rooms = asObject(pick(raw, K.spaceRooms, {}));
+      data.space.presets = asArray(pick(raw, K.spacePresets, []));
+      data.space.activePreset = String(pick(raw, K.spaceActivePreset, DEFAULT_SPACE_PRESET_ID));
+      data.space.anchorHistory = asArray(pick(raw, K.spaceAnchorHistory, []));
+      // 默认预设「红丝绒」不可删除：列表里缺了就补到最前并写回。
+      // 清理空间、导入不带它的老存档之后，下一次装载都会补上；
+      // 它不占 12 套配额（见 retro-space 的 userPresetCount）。
+      if (!data.space.presets.some((p) => p && p.id === DEFAULT_SPACE_PRESET_ID)) {
+        data.space.presets = [defaultSpacePreset()].concat(data.space.presets);
+        Storage.setDoc(K.spacePresets, data.space.presets).catch(() => {});
+      }
+
       loaded = true;
     })();
 
@@ -477,7 +634,7 @@ const Store = (() => {
    * @param {any} value 新值
    * @returns {Promise<boolean>} 是否成功落盘
    */
-  async function save(path, value) {
+  async function save(path, value, options) {
     const entry = PATH_MAP[path];
     if (!entry) {
       console.error('[Store] 未知的数据路径：', path);
@@ -500,6 +657,11 @@ const Store = (() => {
       }
     }
 
+    if (options?.persistFirst) {
+      if (!await Storage.setDoc(entry.key, finalValue)) return false;
+      entry.set(finalValue);
+      return true;
+    }
     // 先更新内存，UI 能立刻反映；再落盘
     entry.set(finalValue);
     return Storage.setDoc(entry.key, finalValue);
@@ -676,6 +838,41 @@ const Store = (() => {
       key: K.forkIndex,
       get: () => data.fork.index,
       set: (v) => { data.fork.index = asArray(v); }
+    },
+    'space.anchors': {
+      key: K.spaceAnchors,
+      get: () => data.space.anchors,
+      set: (v) => { data.space.anchors = asArray(v); }
+    },
+    'space.entryAnchors': {
+      key: K.spaceEntryAnchors,
+      get: () => data.space.entryAnchors,
+      set: (v) => { data.space.entryAnchors = asArray(v); }
+    },
+    'space.bathroomAnchors': {
+      key: K.spaceBathroomAnchors,
+      get: () => data.space.bathroomAnchors,
+      set: (v) => { data.space.bathroomAnchors = asArray(v); }
+    },
+    'space.rooms': {
+      key: K.spaceRooms,
+      get: () => data.space.rooms,
+      set: (v) => { data.space.rooms = asObject(v); }
+    },
+    'space.activePreset': {
+      key: K.spaceActivePreset,
+      get: () => data.space.activePreset,
+      set: (v) => { data.space.activePreset = String(v); }
+    },
+    'space.anchorHistory': {
+      key: K.spaceAnchorHistory,
+      get: () => data.space.anchorHistory,
+      set: (v) => { data.space.anchorHistory = asArray(v); }
+    },
+    'space.presets': {
+      key: K.spacePresets,
+      get: () => data.space.presets,
+      set: (v) => { data.space.presets = asArray(v); }
     }
   };
 
@@ -923,7 +1120,9 @@ const Store = (() => {
     online: [K.onlineAccounts, K.onlineContacts, K.onlineSessions, K.onlineFeed],
     meta: [K.metaGalleryIndex, K.metaFileIndex, K.metaLegacyPurged, K.metaOnboarding],
     // 卷宗是动态键（fork/dossier.<id>），不在此枚举，扫描走前缀
-    fork: [K.forkIndex]
+    fork: [K.forkIndex],
+    // 空间按房间逐键枚举：备份/导出必须把每间屋子的锚点都带上
+    space: [K.spaceAnchors, K.spaceEntryAnchors, K.spaceBathroomAnchors, K.spaceRooms, K.spacePresets, K.spaceActivePreset, K.spaceAnchorHistory]
   };
 
   return {
@@ -931,6 +1130,10 @@ const Store = (() => {
     DOMAIN_KEYS,
     DEFAULT_IDENTITY,
     DEFAULT_PSYCH,
+    // 溯流空间的出厂锚点摆位：retro-space 的「恢复默认」从这里取标准答案。
+    // 只暴露 spaceAnchorDefaults()（每次一份新拷贝），常量本身不往外给 ——
+    // 给了引用就有被外部改掉的风险，之后再恢复就不是出厂值了。
+    spaceAnchorDefaults,
     load,
     isLoaded,
     save,
@@ -963,7 +1166,8 @@ const Store = (() => {
     worldbook: data.worldbook,
     online: data.online,
     meta: data.meta,
-    fork: data.fork
+    fork: data.fork,
+    space: data.space
   };
 })();
 

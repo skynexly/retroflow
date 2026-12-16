@@ -8,7 +8,7 @@
  *   3. skipWaiting 同步调用，不等 addAll 完成，新 SW 立即接管；
  *   4. 只有 resp.ok 才写入缓存，避免把 404 / 5xx 固化下来。
  */
-const CACHE_NAME = 'retroflow-shell-v1330';
+const CACHE_NAME = 'retroflow-shell-v1348';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -111,7 +111,11 @@ const SHELL_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './assets/brand/logo.svg',
-  './assets/brand/logo2.svg'
+  './assets/brand/logo2.svg',
+  './assets/retro-space/room.webp',
+  './assets/retro-space/entry.webp',
+  './assets/retro-space/bathroom.webp',
+  './js/retro-space.js'
 ];
 
 self.addEventListener('install', (event) => {

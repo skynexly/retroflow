@@ -13,6 +13,7 @@
   const SLOT_META = {
     system: { title: '系统助手模型', fallback: true, protocol: 'openai' },
     online: { title: '线上联络模型', fallback: true, protocol: 'openai' },
+    retroSpace: { title: '溯流空间模型', fallback: true, protocol: 'openai' },
     assistant: { title: '辅助推理模型', fallback: true, protocol: 'openai' },
     vision: { title: '视觉识别模型', fallback: true, protocol: 'openai' },
     // 向量模型不继承主模型：聊天模型一般不能生成向量，未设置时记忆召回只用关键词

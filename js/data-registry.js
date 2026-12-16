@@ -148,6 +148,15 @@ const DataRegistry = (() => {
       desc: '后勤整备配置（记账预算、经期周期参数、药盒方案、订阅协议）',
       assetClearable: true,
       hasText: true
+    },
+    space: {
+      prefix: 'space/',
+      zh: '溯流空间',
+      en: 'PRIVATE SPACE',
+      desc: '执行员私属空间的锚点摆位与布局配置',
+      // 锚点一清，房间里的家具全部失位，不给整域清空
+      assetClearable: false,
+      hasText: true
     }
   };
 

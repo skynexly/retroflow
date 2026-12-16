@@ -37,9 +37,9 @@
 
 module.exports = {
   /** 功能版本（展示用） */
-  version: '1.9.0',
+  version: '1.10.0',
   /** 资源构建号（缓存戳 / 热更基线），单调递增 */
-  build: 1331,
+  build: 1348,
 
   /** Android versionCode（原生壳版本），单调递增 */
   versionCode: 7,
