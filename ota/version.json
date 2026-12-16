@@ -31,19 +31,19 @@
   "schemaVersion": 1,
   "channel": "stable",
   "latest": {
-    "version": "1.9.0",
-    "build": 1331,
+    "version": "1.10.0",
+    "build": 1348,
     "minBinary": 7,
-    "releasedAt": "2026-11-27T14:34:06Z",
+    "releasedAt": "2026-12-16T02:12:25Z",
     "notes": [
-      "外部服务新增「自动读取我发送的链接」开关：开启后点回复时自动读取本轮消息里的链接",
-      "该开关默认关闭，助手页、DECK、私聊共用；关闭网页抓取总闸即停用"
+      "新增溯流空间：执行员可以在家具锚点间行动、召唤或回收系统助手，在场时可接续助手记忆。",
+      "空间旁白自动保存逐轮行动摘要，Retroflow 聊天页与副本助手舱都可读取；空间原话与旁白原文不会同步到线上。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1331/retroflow-ota-full-b1331.zip",
-        "sha256": "27fe7cdec6523a8d752e6a0898500e1ae708904d578e07ab04a1c9e0da9b1262",
-        "size": 2230532
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1348/retroflow-ota-full-b1348.zip",
+        "sha256": "b8233840dbcc91d24b326ede366af5d7e1f51373ed3061a176c410c65cda891f",
+        "size": 2871781
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1331（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1348（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
