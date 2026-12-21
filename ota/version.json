@@ -32,18 +32,19 @@
   "channel": "stable",
   "latest": {
     "version": "1.10.0",
-    "build": 1348,
+    "build": 1349,
     "minBinary": 7,
-    "releasedAt": "2026-12-16T02:12:25Z",
+    "releasedAt": "2026-12-21T05:28:23Z",
     "notes": [
-      "新增溯流空间：执行员可以在家具锚点间行动、召唤或回收系统助手，在场时可接续助手记忆。",
-      "空间旁白自动保存逐轮行动摘要，Retroflow 聊天页与副本助手舱都可读取；空间原话与旁白原文不会同步到线上。"
+      "新增对话前情提要归档卡片，支持编辑，并同步显示在助手页与 DECK。",
+      "补充模型节点协议配置与 Gemini 原生文本链路支持。",
+      "更新溯流空间控制台与空间总览界面。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1348/retroflow-ota-full-b1348.zip",
-        "sha256": "b8233840dbcc91d24b326ede366af5d7e1f51373ed3061a176c410c65cda891f",
-        "size": 2871781
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1349/retroflow-ota-full-b1349.zip",
+        "sha256": "e97622a92adca3cd9f2c983aa61f25c8da4a1cdc6d903c5da0e8991694eb739b",
+        "size": 2898742
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +54,5 @@
       }
     }
   },
-  "_status": "已发布 build 1348（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1349（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
