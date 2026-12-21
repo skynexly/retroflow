@@ -32,19 +32,19 @@
   "channel": "stable",
   "latest": {
     "version": "1.10.0",
-    "build": 1349,
+    "build": 1350,
     "minBinary": 7,
-    "releasedAt": "2026-12-21T05:28:23Z",
+    "releasedAt": "2026-12-21T07:17:19Z",
     "notes": [
-      "新增对话前情提要归档卡片，支持编辑，并同步显示在助手页与 DECK。",
-      "补充模型节点协议配置与 Gemini 原生文本链路支持。",
-      "更新溯流空间控制台与空间总览界面。"
+      "按用户配置的聊天上下文预算规划总结批次，并在请求前拦截超预算输入。",
+      "手动总结支持未满窗口的有效对话批次，自动总结仅处理当前触发批次。",
+      "修正清除总结时跨对话误清理自动任务标记。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1349/retroflow-ota-full-b1349.zip",
-        "sha256": "e97622a92adca3cd9f2c983aa61f25c8da4a1cdc6d903c5da0e8991694eb739b",
-        "size": 2898742
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1350/retroflow-ota-full-b1350.zip",
+        "sha256": "26d91ee6241a7764b04f0b02ebc0574d17940e432e75e23a2bb67230c4dd9876",
+        "size": 2899571
       },
       "patch": {
         "sinceBuild": 0,
@@ -54,5 +54,5 @@
       }
     }
   },
-  "_status": "已发布 build 1349（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1350（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
