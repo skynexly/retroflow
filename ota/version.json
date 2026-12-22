@@ -32,19 +32,17 @@
   "channel": "stable",
   "latest": {
     "version": "1.10.0",
-    "build": 1350,
+    "build": 1351,
     "minBinary": 7,
-    "releasedAt": "2026-12-21T07:17:19Z",
+    "releasedAt": "2026-12-22T00:26:36Z",
     "notes": [
-      "按用户配置的聊天上下文预算规划总结批次，并在请求前拦截超预算输入。",
-      "手动总结支持未满窗口的有效对话批次，自动总结仅处理当前触发批次。",
-      "修正清除总结时跨对话误清理自动任务标记。"
+      "优化对话上下文总结与副本、溯流空间记录管理"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1350/retroflow-ota-full-b1350.zip",
-        "sha256": "26d91ee6241a7764b04f0b02ebc0574d17940e432e75e23a2bb67230c4dd9876",
-        "size": 2899571
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1351/retroflow-ota-full-b1351.zip",
+        "sha256": "f44be948f9de7ce83e841412d18835e0900227654c38cede618b9d698e35544e",
+        "size": 2906228
       },
       "patch": {
         "sinceBuild": 0,
@@ -54,5 +52,5 @@
       }
     }
   },
-  "_status": "已发布 build 1350（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1351（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
