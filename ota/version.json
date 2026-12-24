@@ -31,19 +31,19 @@
   "schemaVersion": 1,
   "channel": "stable",
   "latest": {
-    "version": "1.10.3",
-    "build": 1354,
+    "version": "1.10.4",
+    "build": 1355,
     "minBinary": 7,
-    "releasedAt": "2026-12-24T02:47:33Z",
+    "releasedAt": "2026-12-24T03:07:13Z",
     "notes": [
-      "恢复现实时间感知：在请求末尾追加单条 [当前实际时间：…] 消息，系统提示词与历史前缀缓存不受影响",
-      "系统助手与线上私聊两端同步；每条时间标注仍为记录写入时刻，尾部消息才代表此刻"
+      "新增「始终保留工具结果和识图结果」开关（系统助手 / 线上私聊 / 副本推演），开启后历史前缀不再随轮数推进被改写，前缀缓存更稳定",
+      "默认关闭；开启后工具结果保留轮数滑条自动置灰并显示「已全部保留」"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1354/retroflow-ota-full-b1354.zip",
-        "sha256": "d0988e8e1b1808d15144e967ed2ca0227a3177508742a5fdee5402c4388f4cd9",
-        "size": 2907780
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1355/retroflow-ota-full-b1355.zip",
+        "sha256": "e7da0e985c6e7257673f6bac9be83efd28e01de6793b9a4f9a26b7081175da7e",
+        "size": 2910019
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1354（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1355（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
