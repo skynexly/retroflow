@@ -31,19 +31,19 @@
   "schemaVersion": 1,
   "channel": "stable",
   "latest": {
-    "version": "1.11.0",
-    "build": 1356,
+    "version": "1.11.1",
+    "build": 1357,
     "minBinary": 7,
-    "releasedAt": "2026-12-24T12:37:13Z",
+    "releasedAt": "2026-12-24T12:58:43Z",
     "notes": [
-      "新增「思考模式」：系统助手按窗口、线上私聊按联系人、副本推演按存档独立设置，DECK 随行助手与对应系统助手窗口共享。",
-      "默认跟随模型。已适配的接口可按模型能力选择思考开关或推理强度，切换到不支持的模型时保留原偏好。"
+      "放开中转接口的思考模式选择：根据协议和模型名提供选项，无法识别的模型可手动尝试参数格式。",
+      "思考参数是否生效取决于中转站。若接口报错，可切回「跟随模型」。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1356/retroflow-ota-full-b1356.zip",
-        "sha256": "db4af62f7a09385dbde146e8701115ce7131580975b7ac8eae734e82f4625fa2",
-        "size": 2912854
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1357/retroflow-ota-full-b1357.zip",
+        "sha256": "7d3eacff921efd4cf63fb5a71d6aecd557fd3fae90770041d12e27c634a81739",
+        "size": 2913798
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1356（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1357（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
