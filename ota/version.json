@@ -31,19 +31,19 @@
   "schemaVersion": 1,
   "channel": "stable",
   "latest": {
-    "version": "1.10.4",
-    "build": 1355,
+    "version": "1.11.0",
+    "build": 1356,
     "minBinary": 7,
-    "releasedAt": "2026-12-24T03:07:13Z",
+    "releasedAt": "2026-12-24T12:37:13Z",
     "notes": [
-      "新增「始终保留工具结果和识图结果」开关（系统助手 / 线上私聊 / 副本推演），开启后历史前缀不再随轮数推进被改写，前缀缓存更稳定",
-      "默认关闭；开启后工具结果保留轮数滑条自动置灰并显示「已全部保留」"
+      "新增「思考模式」：系统助手按窗口、线上私聊按联系人、副本推演按存档独立设置，DECK 随行助手与对应系统助手窗口共享。",
+      "默认跟随模型。已适配的接口可按模型能力选择思考开关或推理强度，切换到不支持的模型时保留原偏好。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1355/retroflow-ota-full-b1355.zip",
-        "sha256": "e7da0e985c6e7257673f6bac9be83efd28e01de6793b9a4f9a26b7081175da7e",
-        "size": 2910019
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1356/retroflow-ota-full-b1356.zip",
+        "sha256": "db4af62f7a09385dbde146e8701115ce7131580975b7ac8eae734e82f4625fa2",
+        "size": 2912854
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1355（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1356（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
