@@ -31,19 +31,19 @@
   "schemaVersion": 1,
   "channel": "stable",
   "latest": {
-    "version": "1.10.2",
-    "build": 1353,
+    "version": "1.10.3",
+    "build": 1354,
     "minBinary": 7,
-    "releasedAt": "2026-12-24T02:39:33Z",
+    "releasedAt": "2026-12-24T02:47:33Z",
     "notes": [
-      "移除系统助手与线上私聊的现实时间基准注入，恢复系统提示词与历史前缀缓存命中",
-      "线上私聊招呼链路不再注入当前时间基准段"
+      "恢复现实时间感知：在请求末尾追加单条 [当前实际时间：…] 消息，系统提示词与历史前缀缓存不受影响",
+      "系统助手与线上私聊两端同步；每条时间标注仍为记录写入时刻，尾部消息才代表此刻"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1353/retroflow-ota-full-b1353.zip",
-        "sha256": "c3a649fdb1c5e83d1828768b012c1af2958b6aa535a57c4e37b4d20b37b126df",
-        "size": 2906963
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1354/retroflow-ota-full-b1354.zip",
+        "sha256": "d0988e8e1b1808d15144e967ed2ca0227a3177508742a5fdee5402c4388f4cd9",
+        "size": 2907780
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1353（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1354（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
