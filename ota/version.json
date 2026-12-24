@@ -32,18 +32,18 @@
   "channel": "stable",
   "latest": {
     "version": "1.11.1",
-    "build": 1358,
+    "build": 1359,
     "minBinary": 7,
-    "releasedAt": "2026-12-24T13:57:57Z",
+    "releasedAt": "2026-12-24T14:25:09Z",
     "notes": [
-      "系统助手、线上私聊和副本推演暂时隐藏「思考模式」选择，已保存的偏好仍然生效。",
-      "保留 Gemini 原生协议的「请求思考摘要」开关，可在对应设置中查看最近一次返回的摘要。"
+      "系统助手、线上私聊和副本推演支持在消息中折叠查看 Gemini 原生思考摘要。",
+      "私聊纯图片回复也可显示摘要，副本重写时摘要随分支切换。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1358/retroflow-ota-full-b1358.zip",
-        "sha256": "5512aaf35db1e9d35f87ac7c957bf98fde4e3473ca2679f084dfd51aa44bf79c",
-        "size": 2915576
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1359/retroflow-ota-full-b1359.zip",
+        "sha256": "7640cd8280b46eb831846229196ba70fbb61a5ed080df7b1a704c38aa1ce9ad2",
+        "size": 2916316
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1358（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1359（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
