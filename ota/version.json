@@ -31,18 +31,20 @@
   "schemaVersion": 1,
   "channel": "stable",
   "latest": {
-    "version": "1.10.0",
-    "build": 1351,
+    "version": "1.10.1",
+    "build": 1352,
     "minBinary": 7,
-    "releasedAt": "2026-12-22T00:26:36Z",
+    "releasedAt": "2026-12-24T00:43:10Z",
     "notes": [
-      "优化对话上下文总结与副本、溯流空间记录管理"
+      "修复 DOCX 附件导入：提取 Word 正文与表格文字，不再把压缩包按文本读成乱码",
+      "系统助手对话总结后保留最近十轮原文继续发送，已归档内容不重复总结",
+      "撤回通知纳入总结归档与上下文过滤"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1351/retroflow-ota-full-b1351.zip",
-        "sha256": "f44be948f9de7ce83e841412d18835e0900227654c38cede618b9d698e35544e",
-        "size": 2906228
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1352/retroflow-ota-full-b1352.zip",
+        "sha256": "0e1c48f5ff212ed8b6df75d9ba3ccd3b35c7b0603bef7f2f6276495abd8823a3",
+        "size": 2908053
       },
       "patch": {
         "sinceBuild": 0,
@@ -52,5 +54,5 @@
       }
     }
   },
-  "_status": "已发布 build 1351（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1352（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
