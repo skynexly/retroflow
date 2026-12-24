@@ -32,18 +32,18 @@
   "channel": "stable",
   "latest": {
     "version": "1.11.1",
-    "build": 1357,
+    "build": 1358,
     "minBinary": 7,
-    "releasedAt": "2026-12-24T12:58:43Z",
+    "releasedAt": "2026-12-24T13:57:57Z",
     "notes": [
-      "放开中转接口的思考模式选择：根据协议和模型名提供选项，无法识别的模型可手动尝试参数格式。",
-      "思考参数是否生效取决于中转站。若接口报错，可切回「跟随模型」。"
+      "系统助手、线上私聊和副本推演暂时隐藏「思考模式」选择，已保存的偏好仍然生效。",
+      "保留 Gemini 原生协议的「请求思考摘要」开关，可在对应设置中查看最近一次返回的摘要。"
     ],
     "packages": {
       "full": {
-        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1357/retroflow-ota-full-b1357.zip",
-        "sha256": "7d3eacff921efd4cf63fb5a71d6aecd557fd3fae90770041d12e27c634a81739",
-        "size": 2913798
+        "url": "https://github.com/skynexly/retroflow/releases/download/ota-b1358/retroflow-ota-full-b1358.zip",
+        "sha256": "5512aaf35db1e9d35f87ac7c957bf98fde4e3473ca2679f084dfd51aa44bf79c",
+        "size": 2915576
       },
       "patch": {
         "sinceBuild": 0,
@@ -53,5 +53,5 @@
       }
     }
   },
-  "_status": "已发布 build 1357（全量包，字体常驻不打包）。patch 差分留待后续。"
+  "_status": "已发布 build 1358（全量包，字体常驻不打包）。patch 差分留待后续。"
 }
